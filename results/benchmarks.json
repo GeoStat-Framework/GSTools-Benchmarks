@@ -1,4 +1,104 @@
 {
+    "benchmark_mps.DirectSamplingBenchmarks.peakmem_simulate": {
+        "code": "class DirectSamplingBenchmarks:\n    def peakmem_simulate(self, data, case):\n        \"\"\"Peak memory for one Direct Sampling simulation.\"\"\"\n        self.ds(self.grid, seed=self.seed, store=False)\n\n    def setup(self, data, case):\n        \"\"\"Build TrainingImage, MPSModel, and DirectSampling ready for simulation.\n    \n        Called by ASV before each timing/memory measurement.  Object construction\n        is excluded from the timed region; only the simulation call is measured.\n        \"\"\"\n        _check_mps_available()\n    \n        spec = _DS_SPECS[case]\n        ti = TrainingImage(\n            data[case][\"ti_data\"],\n            categorical=spec[\"categorical\"],\n            distance=spec[\"distance\"],\n            n_neighbors=spec[\"n_neighbors\"],\n        )\n        passes = spec.get(\"post_processing\", 0)\n        model = MPSModel(\n            ti,\n            scan_fraction=spec[\"scan_fraction\"],\n            threshold=spec[\"threshold\"],\n            post_processing=PostProcessing(passes) if passes else None,\n        )\n        self.ds = DirectSampling(model)\n        self.grid = [np.arange(s, dtype=float) for s in spec[\"sg_shape\"]]\n        self.seed = _DS_SEEDS[case]\n    \n        if spec[\"conditioned\"]:\n            self.ds.set_condition(\n                data[case][\"cond_pos\"], data[case][\"cond_val\"]\n            )\n\n    def setup_cache(self):\n        \"\"\"Build raw TI arrays and conditioning data once per ASV environment.\"\"\"\n        cache = {}\n        for case, spec in _DS_SPECS.items():\n            if spec[\"categorical\"]:\n                ti_data = _make_categorical_ti(spec[\"ti_shape\"])\n            else:\n                ti_data = _make_continuous_ti(spec[\"ti_shape\"])\n    \n            entry = {\"ti_data\": ti_data}\n            if spec[\"conditioned\"]:\n                cond_pos, cond_val = _make_conditioning_data(\n                    ti_data,\n                    spec[\"sg_shape\"],\n                    spec.get(\"n_cond\", 30),\n                    seed=20250104,\n                )\n                entry[\"cond_pos\"] = cond_pos\n                entry[\"cond_val\"] = cond_val\n    \n            cache[case] = entry\n        return cache",
+        "name": "benchmark_mps.DirectSamplingBenchmarks.peakmem_simulate",
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'cat_dsbc_small'",
+                "'cat_dsbc_medium'",
+                "'cat_dsbc_large'",
+                "'cat_ds_medium'",
+                "'cont_l1_medium'",
+                "'cat_dsbc_hiscan'",
+                "'cat_dsbc_highk'",
+                "'cat_dsbc_cond'",
+                "'cat_dsbc_cleanup'"
+            ]
+        ],
+        "setup_cache_key": "benchmark_mps:282",
+        "timeout": 300,
+        "type": "peakmemory",
+        "unit": "bytes",
+        "version": "c060415ddf7db47bfb3c20bb8cdbd13774988f69845385f9aa644685932bbeda"
+    },
+    "benchmark_mps.DirectSamplingBenchmarks.time_simulate": {
+        "code": "class DirectSamplingBenchmarks:\n    def time_simulate(self, data, case):\n        \"\"\"Run one Direct Sampling simulation.\"\"\"\n        self.ds(self.grid, seed=self.seed, store=False)\n\n    def setup(self, data, case):\n        \"\"\"Build TrainingImage, MPSModel, and DirectSampling ready for simulation.\n    \n        Called by ASV before each timing/memory measurement.  Object construction\n        is excluded from the timed region; only the simulation call is measured.\n        \"\"\"\n        _check_mps_available()\n    \n        spec = _DS_SPECS[case]\n        ti = TrainingImage(\n            data[case][\"ti_data\"],\n            categorical=spec[\"categorical\"],\n            distance=spec[\"distance\"],\n            n_neighbors=spec[\"n_neighbors\"],\n        )\n        passes = spec.get(\"post_processing\", 0)\n        model = MPSModel(\n            ti,\n            scan_fraction=spec[\"scan_fraction\"],\n            threshold=spec[\"threshold\"],\n            post_processing=PostProcessing(passes) if passes else None,\n        )\n        self.ds = DirectSampling(model)\n        self.grid = [np.arange(s, dtype=float) for s in spec[\"sg_shape\"]]\n        self.seed = _DS_SEEDS[case]\n    \n        if spec[\"conditioned\"]:\n            self.ds.set_condition(\n                data[case][\"cond_pos\"], data[case][\"cond_val\"]\n            )\n\n    def setup_cache(self):\n        \"\"\"Build raw TI arrays and conditioning data once per ASV environment.\"\"\"\n        cache = {}\n        for case, spec in _DS_SPECS.items():\n            if spec[\"categorical\"]:\n                ti_data = _make_categorical_ti(spec[\"ti_shape\"])\n            else:\n                ti_data = _make_continuous_ti(spec[\"ti_shape\"])\n    \n            entry = {\"ti_data\": ti_data}\n            if spec[\"conditioned\"]:\n                cond_pos, cond_val = _make_conditioning_data(\n                    ti_data,\n                    spec[\"sg_shape\"],\n                    spec.get(\"n_cond\", 30),\n                    seed=20250104,\n                )\n                entry[\"cond_pos\"] = cond_pos\n                entry[\"cond_val\"] = cond_val\n    \n            cache[case] = entry\n        return cache",
+        "min_run_count": 2,
+        "name": "benchmark_mps.DirectSamplingBenchmarks.time_simulate",
+        "number": 1,
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'cat_dsbc_small'",
+                "'cat_dsbc_medium'",
+                "'cat_dsbc_large'",
+                "'cat_ds_medium'",
+                "'cont_l1_medium'",
+                "'cat_dsbc_hiscan'",
+                "'cat_dsbc_highk'",
+                "'cat_dsbc_cond'",
+                "'cat_dsbc_cleanup'"
+            ]
+        ],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "benchmark_mps:282",
+        "timeout": 300,
+        "type": "time",
+        "unit": "seconds",
+        "version": "ef840cf9051030960f7017bca052f76040c078155c4b8f068a726892f52fed8f",
+        "warmup_time": -1
+    },
+    "benchmark_mps.TrainingImageBenchmarks.peakmem_training_image_construct": {
+        "code": "class TrainingImageBenchmarks:\n    def peakmem_training_image_construct(self, data, case):\n        \"\"\"Peak memory for TrainingImage construction.\"\"\"\n        self._build(data, case)\n\n    def setup(self, data, case):\n        \"\"\"Skip when benchmarking a gstools commit that predates gstools.mps.\"\"\"\n        _check_mps_available()\n\n    def setup_cache(self):\n        \"\"\"Build raw TI numpy arrays once per ASV environment.\"\"\"\n        ti_cat_60 = _make_categorical_ti((60, 60))\n        return {\n            \"cat_60x60\": ti_cat_60,\n            \"cat_150x150\": _make_categorical_ti((150, 150)),\n            \"cont_60x60\": _make_continuous_ti((60, 60)),\n            \"multivar_60x60\": (ti_cat_60, _make_continuous_ti((60, 60))),\n        }",
+        "name": "benchmark_mps.TrainingImageBenchmarks.peakmem_training_image_construct",
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'cat_60x60'",
+                "'cat_150x150'",
+                "'cont_60x60'",
+                "'multivar_60x60'"
+            ]
+        ],
+        "setup_cache_key": "benchmark_mps:210",
+        "type": "peakmemory",
+        "unit": "bytes",
+        "version": "aa1d9e539f9380bc9ad1a5038fe559e67e74812d767625714172524118e27037"
+    },
+    "benchmark_mps.TrainingImageBenchmarks.time_training_image_construct": {
+        "code": "class TrainingImageBenchmarks:\n    def time_training_image_construct(self, data, case):\n        \"\"\"Construct a TrainingImage from raw arrays.\"\"\"\n        self._build(data, case)\n\n    def setup(self, data, case):\n        \"\"\"Skip when benchmarking a gstools commit that predates gstools.mps.\"\"\"\n        _check_mps_available()\n\n    def setup_cache(self):\n        \"\"\"Build raw TI numpy arrays once per ASV environment.\"\"\"\n        ti_cat_60 = _make_categorical_ti((60, 60))\n        return {\n            \"cat_60x60\": ti_cat_60,\n            \"cat_150x150\": _make_categorical_ti((150, 150)),\n            \"cont_60x60\": _make_continuous_ti((60, 60)),\n            \"multivar_60x60\": (ti_cat_60, _make_continuous_ti((60, 60))),\n        }",
+        "min_run_count": 2,
+        "name": "benchmark_mps.TrainingImageBenchmarks.time_training_image_construct",
+        "number": 0,
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'cat_60x60'",
+                "'cat_150x150'",
+                "'cont_60x60'",
+                "'multivar_60x60'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "benchmark_mps:210",
+        "type": "time",
+        "unit": "seconds",
+        "version": "67945b7773207be63d06d6785dc9dffecaebf5ec923532c43a84d7a877a6a332",
+        "warmup_time": -1
+    },
     "benchmark_two_point_statistics.KrigingBenchmarks.peakmem_global_krige": {
         "code": "class KrigingBenchmarks:\n    def peakmem_global_krige(self, data, backend, case, threads):\n        \"\"\"Measure peak memory of evaluating one global kriging case.\"\"\"\n        self._run_krige(threads)\n\n    def setup(self, data, backend, case, threads):\n        \"\"\"Build the model and ``Krige`` instance outside the timed method.\n    \n        Estimator construction (and the kriging-matrix solve it triggers on\n        first use) is not what we want to measure here, so it happens in\n        ``setup``; the ``time_*``/``peakmem_*`` methods then measure only the\n        kriging evaluation at the target points.\n        \"\"\"\n        cond_pos, cond_val, self._target_pos = data[case]\n        model = gs.Exponential(dim=2, var=1.5, len_scale=12.0, nugget=0.05)\n        self._krige = gs.Krige(\n            model,\n            cond_pos,\n            cond_val,\n            exact=False,\n            cond_err=0.05,\n        )\n\n    def setup_cache(self):\n        \"\"\"Create deterministic kriging inputs once per ASV environment.\"\"\"\n        return {\n            \"small_30x500\": _make_krige_data(20220506, 30, 500),\n            \"large_120x2000\": _make_krige_data(20220507, 120, 2000),\n            \"extra_large_360x6000\": _make_krige_data(20220508, 360, 6000),\n        }",
         "name": "benchmark_two_point_statistics.KrigingBenchmarks.peakmem_global_krige",
